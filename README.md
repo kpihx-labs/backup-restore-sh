@@ -14,7 +14,7 @@ backup-restore-sh/
 ├── purge.sh                 # Disable timer, remove units (sudo required)
 ├── systemd/
 │   ├── backup-restore.service  # Template — @SCRIPT_DIR@ replaced by install.sh
-│   └── backup-restore.timer    # Every 2 days at 20:00, persistent
+│   └── backup-restore.timer    # Every 2 days at 22:00, persistent
 ├── .env                     # Machine config + secrets (gitignored)
 └── .env.example             # Keys only — copy to .env and fill in
 ```
@@ -64,7 +64,7 @@ Universal excludes (caches, build artifacts, `.git`, etc.) remain hardcoded in t
 ## Backup
 
 ```bash
-# Automatic: every 2 days at 20:00 via systemd timer
+# Automatic: every 2 days at 22:00 via systemd timer
 # Manual:
 sudo bash backup_workstation.sh                          # uses HDD_DEST_DIR from .env
 sudo bash backup_workstation.sh /media/user/Disk/Backups # custom destination
@@ -98,7 +98,7 @@ sudo bash restore_workstation.sh /path/to/backup-xxx.tar.zst [username]
 | What | Detail |
 |------|--------|
 | Unit | `backup-restore.timer` |
-| Schedule | Every 2 days at 20:00 |
+| Schedule | Every 2 days at 22:00 |
 | Persistent | Yes — catches missed runs |
 | Boot delay | 15 min after boot (+ up to 5 min random) |
 
@@ -117,7 +117,7 @@ make install    # sudo: install units, secure .env, enable timer
 make purge      # sudo: disable and remove units
 make status     # systemctl status backup-restore.service + timer
 make log        # journalctl -u backup-restore -n 50
-make test-run   # sudo: run a backup immediately (drive must be mounted)
+make run   # sudo: run a backup immediately (drive must be mounted)
 make push       # push to all remotes
 make lint       # shellcheck all .sh files
 ```

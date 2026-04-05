@@ -29,8 +29,11 @@ purge:  ## Disable timer and remove unit files — requires sudo
 log:  ## Show recent backup service logs via journald
 	@journalctl -u backup-restore -n 50 --no-pager
 
-test-run:  ## Run a backup immediately (requires sudo)
+run:  ## Run a backup immediately (requires sudo)
 	@sudo bash backup_workstation.sh
+
+preview:  ## Estimate backup size without compression (requires sudo)
+	@sudo PREVIEW=1 bash backup_workstation.sh
 
 lint:  ## Shellcheck on all .sh files
 	@shellcheck --shell=bash *.sh

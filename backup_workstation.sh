@@ -36,17 +36,52 @@ fi
 KEEP_BACKUPS="${KEEP_BACKUPS:-2}"
 CLOUD_MOUNT_NAME="${CLOUD_MOUNT_NAME:-gdrive}"
 
+# ── Helpers ───────────────────────────────────────────────────────────────────
+log() { echo -e "\033[1;34m[$(date +'%H:%M:%S')]\033[0m $1"; }
+
+alert() {
+    local TYPE="$1"
+    local MESSAGE="$2"
+    local ICON
+    case $TYPE in
+        SUCCESS) ICON="✅" ;;
+        ERROR)   ICON="❌" ;;
+        WARN)    ICON="⚠️" ;;
+        *)       ICON="ℹ️" ;;
+    esac
+
+    # Desktop notification
+    local USER_ID
+    USER_ID="$(id -u "$USER_BACKUP" 2>/dev/null || echo '')"
+    if [[ -n "$USER_ID" ]]; then
+        sudo -u "$USER_BACKUP" DISPLAY=:0 \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$USER_ID/bus" \
+            notify-send "Backup Workstation [$TYPE]" "$MESSAGE" 2>/dev/null || true
+    fi
+
+    # Telegram notification
+    curl -s --max-time 10 -X POST \
+        "https://api.telegram.org/bot${TELEGRAM_UBUNTU_TOKEN}/sendMessage" \
+        -d "chat_id=${CHAT_ID}" \
+        -d "text=${ICON} BACKUP PC ${ICON}%0A%0A${MESSAGE}" > /dev/null || true
+}
+
+
 # ── Destination validation ─────────────────────────────────────────────────────
 PARENT_DIR="$(dirname "$TARGET_DIR")"
 if [[ ! -d "$PARENT_DIR" ]]; then
-    echo "❌ Parent directory '$PARENT_DIR' not found — is the external drive mounted?" >&2
+    MSG="Drive NOT found at $PARENT_DIR. Please mount KpihX-Backup and run 'make run' in $SCRIPT_DIR."
+    echo "❌ $MSG" >&2
+    alert "ERROR" "$MSG"
     exit 1
 fi
 
 mkdir -p "$TARGET_DIR" || { echo "❌ Cannot create $TARGET_DIR" >&2; exit 1; }
 
 if ! touch "$TARGET_DIR/.write_test" 2>/dev/null; then
-    echo "❌ Drive appears read-only or not mounted correctly." >&2
+    MSG="Drive at $TARGET_DIR appears read-only or not mounted correctly. Check permissions or remount."
+    echo "❌ $MSG" >&2
+    alert "ERROR" "$MSG"
     exit 1
 fi
 rm -f "$TARGET_DIR/.write_test"
@@ -101,42 +136,12 @@ if [[ -f "$SCRIPT_DIR/excludes.conf" ]]; then
     done < "$SCRIPT_DIR/excludes.conf"
 fi
 
+
 TAR_OPTIONS=(
     "--exclude-caches"
     "--warning=no-file-ignored"
     "--ignore-failed-read"
 )
-
-# ── Helpers ───────────────────────────────────────────────────────────────────
-log() { echo -e "\033[1;34m[$(date +'%H:%M:%S')]\033[0m $1"; }
-
-alert() {
-    local TYPE="$1"
-    local MESSAGE="$2"
-    local ICON
-    case $TYPE in
-        SUCCESS) ICON="✅" ;;
-        ERROR)   ICON="❌" ;;
-        WARN)    ICON="⚠️" ;;
-        *)       ICON="ℹ️" ;;
-    esac
-
-    # Desktop notification
-    local USER_ID
-    USER_ID="$(id -u "$USER_BACKUP" 2>/dev/null || echo '')"
-    if [[ -n "$USER_ID" ]]; then
-        sudo -u "$USER_BACKUP" DISPLAY=:0 \
-            DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$USER_ID/bus" \
-            notify-send "Backup Workstation [$TYPE]" "$MESSAGE" 2>/dev/null || true
-    fi
-
-    # Telegram notification
-    curl -s --max-time 10 -X POST \
-        "https://api.telegram.org/bot${TELEGRAM_UBUNTU_TOKEN}/sendMessage" \
-        -d "chat_id=${CHAT_ID}" \
-        -d "text=${ICON} *BACKUP PC* ${ICON}%0A%0A${MESSAGE}" \
-        -d "parse_mode=Markdown" > /dev/null || true
-}
 
 # ── Phase 0: Export metadata ───────────────────────────────────────────────────
 log "🚀 Starting backup → $HDD_DEST_DIR"
@@ -171,6 +176,12 @@ done
 TOTAL_SIZE="$(du -scb "${DU_EXCLUDES[@]}" $SRC_DIRS 2>/dev/null | tail -1 | awk '{print $1}')"
 READABLE_SIZE="$(numfmt --to=iec-i --suffix=B "$TOTAL_SIZE")"
 log "   → Total to compress: $READABLE_SIZE"
+
+# If in preview mode, exit here
+if [[ "${PREVIEW:-0}" == "1" ]]; then
+    log "🔎 Preview mode: stopping after Phase 1."
+    exit 0
+fi
 
 # ── Phase 2: Compress to HDD ──────────────────────────────────────────────────
 log "📦 Phase 2: Compressing (zstd) → $FINAL_ARCHIVE_PATH"

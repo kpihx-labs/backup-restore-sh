@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Newest-first.
 
+## [2026-04-05] — v1.2.0
+
+### Added
+- `backup_workstation.sh`: Added Telegram notifications (`alert "ERROR"`) when the backup drive is missing or read-only, including manual recovery instructions.
+
 ## [2026-04-05] — v1.1.0
 
 ### Changed
