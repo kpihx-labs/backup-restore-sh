@@ -46,6 +46,21 @@ sudo systemctl start backup-restore.service  # run immediately
 | `TELEGRAM_UBUNTU_TOKEN` | Telegram bot token for notifications |
 | `CHAT_ID` | Telegram chat ID |
 
+## Machine-Specific Excludes (excludes.conf)
+
+Machine-specific paths to exclude from the backup are kept outside the script in `excludes.conf` (gitignored — never committed).
+
+```bash
+cp excludes.conf.example excludes.conf
+# Edit excludes.conf — add/remove paths specific to this machine
+```
+
+**Format:** one path per line, `#` for comments.
+- Lines starting with `/` → absolute path
+- Other lines → relative to `/home/$USER_BACKUP`
+
+Universal excludes (caches, build artifacts, `.git`, etc.) remain hardcoded in the script.
+
 ## Backup
 
 ```bash
@@ -100,7 +115,9 @@ journalctl -u backup-restore -f     # follow live
 ```bash
 make install    # sudo: install units, secure .env, enable timer
 make purge      # sudo: disable and remove units
+make status     # systemctl status backup-restore.service + timer
 make log        # journalctl -u backup-restore -n 50
+make test-run   # sudo: run a backup immediately (drive must be mounted)
 make push       # push to all remotes
 make lint       # shellcheck all .sh files
 ```

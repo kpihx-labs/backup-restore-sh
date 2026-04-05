@@ -1,4 +1,5 @@
 .env
+excludes.conf
 logs/
 .agents/
 temp_metadata/

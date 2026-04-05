@@ -60,18 +60,13 @@ ARCHIVE_NAME="backup-${PC_NAME}-${NOW}.tar.zst"
 FINAL_ARCHIVE_PATH="$HDD_DEST_DIR/$ARCHIVE_NAME"
 SRC_DIRS="$USER_HOME /etc"
 
+# Universal excludes — applied on all machines.
 EXCLUDES=(
     "--exclude=$USER_HOME/$CLOUD_MOUNT_NAME"
-    "--exclude=$USER_HOME/Gdrive_X"
-    "--exclude=$USER_HOME/Google Drive"
-    "--exclude=$USER_HOME/OneDrive"
-    "--exclude=$USER_HOME/VirtualBox VMs"
-    "--exclude=$USER_HOME/Android"
     "--exclude=$USER_HOME/.cache"
     "--exclude=$USER_HOME/.local/share/Trash"
     "--exclude=$USER_HOME/.local/share/containers"
     "--exclude=$USER_HOME/Downloads"
-    "--exclude=$USER_HOME/.local/state/warp-terminal"
     "--exclude=*.sock"
     "--exclude=$USER_HOME/.vscode/extensions"
     "--exclude=$USER_HOME/.vscode-server"
@@ -91,6 +86,20 @@ EXCLUDES=(
     "--exclude=*.vmdk"
     "--exclude=*.csv"
 )
+
+# Machine-specific excludes — load from excludes.conf (gitignored).
+# Each non-empty non-comment line: absolute path (/...) or relative to $USER_HOME.
+# To set up: cp excludes.conf.example excludes.conf and adapt.
+if [[ -f "$SCRIPT_DIR/excludes.conf" ]]; then
+    while IFS= read -r _line || [[ -n "$_line" ]]; do
+        [[ -z "$_line" || "$_line" == \#* ]] && continue
+        if [[ "$_line" == /* ]]; then
+            EXCLUDES+=("--exclude=$_line")
+        else
+            EXCLUDES+=("--exclude=$USER_HOME/$_line")
+        fi
+    done < "$SCRIPT_DIR/excludes.conf"
+fi
 
 TAR_OPTIONS=(
     "--exclude-caches"

@@ -14,7 +14,10 @@ push:  ## Push current branch to all remotes
 push-tags:  ## Push all tags to all remotes
 	@for remote in $$(git remote); do git push "$$remote" --tags; done
 
-status:  ## git status --short
+status:  ## Show backup-restore service + timer status (systemd)
+	@systemctl status backup-restore.service backup-restore.timer --no-pager 2>/dev/null || true
+
+git-status:  ## git status --short
 	@git status --short
 
 install:  ## Install systemd units and enable timer — requires sudo

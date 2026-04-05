@@ -2,7 +2,16 @@
 
 All notable changes are documented here. Newest-first.
 
-## [2026-04-05]
+## [2026-04-05] — v1.1.0
+
+### Changed
+- `backup_workstation.sh`: machine-specific excludes moved out of script into `excludes.conf` (gitignored); universal excludes remain hardcoded
+- `Makefile`: `status` now checks `systemctl` service+timer; `git-status` for git; added `test-run` target
+- `README.md`: added Machine-Specific Excludes section; updated Makefile docs
+- `excludes.conf.example`: created with annotated machine-specific examples
+- `.gitignore`: added `excludes.conf`
+
+## [2026-04-05] — v1.0.0
 
 ### Changed
 - Full refactor for portability and agnosticism:
