@@ -1,0 +1,5 @@
+.env
+logs/
+.agents/
+temp_metadata/
+*.tar.zst
